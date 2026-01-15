@@ -11,6 +11,5 @@ class CucinaState(BaseModel):
     allergie_intolleranze: List[str] = Field(default_factory=list)
     preferenze_gusto: List[str] = Field(default_factory=list)
     numero_persone: Optional[int] = Field(None)
-    livello_abilita: Optional[str] = Field(None, description="Es: principiante, intermedio, esperto")
+    livello_abilita: Optional[str] = Field(None)
     note: Optional[str] = ""
-

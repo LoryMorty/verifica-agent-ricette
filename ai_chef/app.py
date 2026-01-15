@@ -5,63 +5,64 @@ from parser import aggiorna_stato_cucina
 from state import CucinaState
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 
-st.set_page_config(page_title="Chef Mediterraneo", page_icon="🍳", layout="wide")
+st.set_page_config(page_title="Chef AI Master", page_icon="🍳", layout="wide")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "cucina" not in st.session_state:
     st.session_state.cucina = CucinaState()
 
+# SIDEBAR (Slide 6 e 20)
 with st.sidebar:
-    st.title("👤 Profilo Mediterraneo")
+    st.title("👤 Profilo Cucina")
     st.write(f"👥 Persone: {st.session_state.cucina.numero_persone or '?'}")
+    st.write(f"🚫 Allergie: {st.session_state.cucina.allergie_intolleranze or 'Nessuna'}")
     st.write(f"🎓 Livello: {st.session_state.cucina.livello_abilita or '?'}")
     st.markdown("---")
-    st.subheader("🛒 Dispensa Reale")
+    st.subheader("🛒 Dispensa")
     for ing in st.session_state.cucina.dispensa:
-        st.write(f"- {ing.nome} ({ing.quantita})")
+        st.write(f"{'⚠️' if ing.scadenza_vicina else '-'} {ing.nome} ({ing.quantita})")
     
-    if st.button("Reset"):
+    if st.button("Reset Totale"):
         st.session_state.messages = []
         st.session_state.cucina = CucinaState()
         st.rerun()
 
-st.title("🍳 Chef AI: Solo Mediterraneo & Reale")
+st.title("🍳 Lo Chef AI Strategico")
 
 for m in st.session_state.messages:
     with st.chat_message(m["role"]):
         st.markdown(m["content"])
 
-if prompt_user := st.chat_input("Cosa cuciniamo di mediterraneo?"):
+if prompt_user := st.chat_input("Cosa abbiamo in cucina?"):
     st.session_state.messages.append({"role": "user", "content": prompt_user})
     with st.chat_message("user"):
         st.markdown(prompt_user)
 
     with st.chat_message("assistant"):
         placeholder = st.empty()
-        placeholder.markdown("👨‍🍳 *Lo Chef sta verificando i vincoli mediterranei...*")
-        
+        placeholder.markdown("👨‍🍳 *Lo Chef sta pianificando...*")
         try:
             chef = inizializza_chef()
-            # Context Construction (Pag. 253) - Passiamo solo gli ingredienti reali
-            stato_json = st.session_state.cucina.json()
-            sys_msg = f"DISPENSA UTENTE: {stato_json}. NON usare ingredienti fuori da questa lista."
+            sys_msg = f"Stato profilo: {st.session_state.cucina.json()}. Se mancano dati su persone o allergie, chiedili."
             
             input_msgs = [SystemMessage(content=sys_msg)]
             for m in st.session_state.messages[-4:]:
                 role = "user" if m["role"] == "user" else "assistant"
                 input_msgs.append(HumanMessage(content=m["content"]) if role == "user" else AIMessage(content=m["content"]))
             
-            risposta = chef.invoke({"messages": input_msgs}, config={"recursion_limit": 5})
+            # Limite ricorsione 10 per permettere la ricerca web (Slide 19)
+            risposta = chef.invoke({"messages": input_msgs}, config={"recursion_limit": 10})
             output = risposta["messages"][-1].content
-            
+
             placeholder.markdown(output)
             st.session_state.messages.append({"role": "assistant", "content": output})
             
-            # Aggiornamento stato (Slide 21)
+            # Aggiornamento stato dinamico (Slide 21)
             scambio = f"U: {prompt_user}\nA: {output}"
             st.session_state.cucina = aggiorna_stato_cucina(scambio, st.session_state.cucina)
             
         except Exception as e:
-            placeholder.error(f"Errore tecnico: {str(e)}")
+            placeholder.error(f"Errore: {str(e)}")
+    
     st.rerun()
